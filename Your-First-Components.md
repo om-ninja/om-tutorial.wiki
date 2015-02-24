@@ -267,10 +267,10 @@ Change `<div id="app0"></div>` to `<div id="todos"></div>`, remove
 `stripe` from `src/om_tut/core.cljs` and save.
 
 Change the `om/root` expression to the following, don't save it
-yet since we haven't defined `todos-view`.
+yet since we haven't defined `todo-list`.
 
 ```clj
-(om/root todos-view app-state
+(om/root todo-list app-state
   {:target (. js/document (getElementById "todos"))})
 ```
 
@@ -290,26 +290,26 @@ Let's edit `app-state` so it looks like this:
 After `app-state` let's add the following code:
 
 ```clj
-(defn todos-view [data owner]
+(defn todo-list [data owner]
   (om/component
    (html
     [:div
      [:h2 "Things to be done"]
      [:ul
-      (om/build-all todo-view (:todos data))]])))
+      (om/build-all todo-item (:todos data))]])))
 ```
 
 In order to build an Om component we must use `om/build` for a
 single component and `om/build-all` to build many components. In
 this case we want to display a list of todos so we want to use
-`om/build-all`. `todos-view` returns a `div` with a `h2` and
+`om/build-all`. `todo-list` returns a `div` with a `h2` and
 `ul` tag in it. We want to render several `li` elements,
-so we use `build-all` on `todo-view` to accomplish that.
+so we use `build-all` on `todo-item` to accomplish that.
 
-Let's write `todo-view` now and add it after `todos-view`.
+Let's write `todo-item` now and add it after `todo-list`.
 
 ```clj
-(defn todo-view [todo owner]
+(defn todo-item [todo owner]
   (om/component
    (let [cls (if (:done todo) "done" "")]
      (html
@@ -323,10 +323,10 @@ the yellow message in the bottom). Figwheel refuses to load code that
 has warnings. Go to the console:
 
 ```
-Use of undeclared Var om-tut.core/todo-view at line 26 src/om_tut/core.cljs
+Use of undeclared Var om-tut.core/todo-item at line 26 src/om_tut/core.cljs
 ```
 
-It warns that `todo-view` is undefined, because it's defined *after* `todos-view`. So lets move it before `todos-view`, and now the warning will be gone, and your todos should render!
+It warns that `todo-item` is undefined, because it's defined *after* `todo-list`. So lets move it before `todo-list`, and now the warning will be gone, and your todos should render!
 
 Well, they render all the same, don't they? If you inspect element on chrome again, you will see that your "done" todos have an additional class `done`, so lets add some css to style that properly. Add this to
 `resources/public/css/style.css`.
@@ -346,7 +346,7 @@ items that are done! We'll add a button to each todo. Before
 we proceed further, think about what that button should do.
 
 ```clj
-(defn todo-view [todo owner]
+(defn todo-item [todo owner]
   (om/component
    (let [cls (if (:done todo) "done" "")]
      (html
@@ -365,7 +365,7 @@ clicking on the ones that are not done will mark them as done.
 Hmm, we should make this a little better, right? We could either get rid of the buttons for items that are done, or make them "not done" buttons instead. Here is a quick possible implementation of that.
 
 ```clj
-(defn todo-view [todo owner]
+(defn todo-item [todo owner]
   (om/component
    (let [cls (if (:done todo) "done" "")]
      (html
@@ -382,80 +382,53 @@ Hmm, we should make this a little better, right? We could either get rid of the 
 
 ## Adding todos
 Okay, now that we've done that, we should probably add a way
-to add todos, right? Lets add that in! This time, we'll change
-`todos-view`. This one is a bit more complicated, as we'll need to add a text input, as well as a button that uses the value of that text input to modify our `:todos`.
+to add todos, right? Lets add that in! So we'll need a text input field.
+When the enter key is pressed, we will modify the `:todos` part of our
+state to have a new todo that is not completed yet.
 
-Lets start by adding a text input and a button, but always
-adding a fixed todo when we click the button.
+Lets start by adding a helper function that will help us modify the
+`:todos` part of the data structure. If we get some text, what do we
+do to todos?
 
-We'll first add a function to add a todo to the todos vector.
+
 ```clj
 (defn add-todo [text todos]
   (conj todos {:text text :done false}))
 ```
-Now we just need to call it when the button is clicked.
+
+Okay, then in `todos-list`, we need to add an input. To isolate the
+implementation, we can even separate out our input into a separate component.
+Lets call it the `todo-component`. Then `todos-list` would change to the
+following:
+
 ```clj
-(defn todos-view [data owner]
+(defn todo-list [data owner]
   (om/component
    (html
     [:div
      [:h2 "Things to be done"]
-     [:ul
-      (om/build-all todo-view (:todos data))]
-     [:input {:type "text"}]
-     [:button
-      {:on-click
-       (fn [event]
-         (om/transact! data :todos
-                       (fn [todos]
-                         (add-todo "Add to dos!" todos))))}
-      "Add Task"]])))
+     [:ul (om/build-all todo-item (:todos data))]
+     (om/build todo-adder (:todos data))])))
 ```
 
-Okay, now we need the value from the input element. To do this, we need to know which input element we are talking about. Even though the input is right there, in order to access it within the button's `on-click` handler, we'll need to add a way to get the input button. React provides us with an attribute called
-`ref` for this purpose (though we could also use vanilla javascript and use an id, if we didn't care as much about modularity).
+And finally, here is `todo-adder`.
 ```clj
-(defn todos-view [data owner]
+(defn todo-adder [todos owner]
   (om/component
    (html
-    [:div
-     [:h2 "Things to be done"]
-     [:ul
-      (om/build-all todo-view (:todos data))]
-     [:input {:type "text"
-              :ref "todo-input"}]
-     [:button
-      {:on-click
-       (fn [event]
-         (let [input (om/get-node owner "todo-input")]
-           (om/transact! data :todos
-                         (fn [todos]
-                           (add-todo (.-value input) todos)))))}
-      "Add Task"]])))
+    [:input
+     {:type "text"
+      :placeholder "What needs doing?"
+      :on-key-up (fn [evt]
+                   (let [input (.-target evt)]
+                     (when (= 13 (.-keyCode event)) ;; ENTER
+                       (om/transact! todos
+                                     (partial add-todo (.-value input)))
+                       (set! (.-value input) ""))))}])))
 ```
-That works! Lets clean up a couple of things, like adding a placeholder to our input, replacing `(fn [todos] (add-todo (.-value input) todos))` by using [partial](https://clojuredocs.org/clojure.core/partial) `(partial add-todo (.-value input))`, and finally, clearing the input when the button is clicked. We'll use a bit of a non-Om-like solution for this last bit, but we will fix in the next tutorial.
+A few things of note:
+ * `(partial add-todo text)` is equivalent to `(fn [todos] (add-todo text todos))`. We are creating a new closure based on the partial evaluation of some of the functions here.
+ * `(.-target event)` is javascript interop, for `event.target` in javascript. The same with `.-value`. Have a look at [clojurescript translations from javascript](https://himera.herokuapp.com/index.html)
+ * We use `set!` here to clear the input field. Once you get more familiar with Om, you realize that this is not quite the Om way of doing things. The pattern in Om is: calculate a view (html markup, DOM) from some set of data, and on events (such as hitting enter, clicking a button), update the data. Then Om and React make sure of keeping the view/DOM/markup up to date based on the data for you. Here, on an event, we are both updating the data (`om/transact! ...`) but also modifying DOM elements by setting the value of the input to empty. In a future tutorial, we will see how to use local state so we are back to the Om model of changing data on events.
 
-```clj
-(defn todos-view [data owner]
-  (om/component
-   (html
-    [:div
-     [:h2 "Things to be done"]
-     [:ul
-      (om/build-all todo-view (:todos data))]
-     [:input {:type "text"
-              :placeholder "What needs doing?"
-              :ref "todo-input"}]
-     [:button
-      {:on-click
-       (fn [event]
-         (let [input (om/get-node owner "todo-input")]
-           (om/transact! data :todos
-                         (partial add-todo (.-value input)))
-           (set! (.-value input) "")))}
-      "Add Task"]])))
-```
-
-And there you go, we've got a basic todo app in 55 lines of code including markup and sample data!
-
-
+With this code, you should have a barebones todo implementation, in just 56 lines of code (including specification of dummy data and html markup). Hope that feels like an accomplishment!
