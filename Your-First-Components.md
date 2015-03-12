@@ -419,8 +419,8 @@ And finally, here is `todo-adder`.
     [:input
      {:type "text"
       :placeholder "What needs doing?"
-      :on-key-up (fn [evt]
-                   (let [input (.-target evt)]
+      :on-key-up (fn [event]
+                   (let [input (.-target event)]
                      (when (= 13 (.-keyCode event)) ;; ENTER
                        (om/transact! todos
                                      (partial add-todo (.-value input)))
@@ -431,4 +431,30 @@ A few things of note:
  * `(.-target event)` is javascript interop, for `event.target` in javascript. The same with `.-value`. Have a look at [clojurescript translations from javascript](https://himera.herokuapp.com/index.html)
  * We use `set!` here to clear the input field. Once you get more familiar with Om, you realize that this is not quite the Om way of doing things. The pattern in Om is: calculate a view (html markup, DOM) from some set of data, and on events (such as hitting enter, clicking a button), update the data. Then Om and React make sure of keeping the view/DOM/markup up to date based on the data for you. Here, on an event, we are both updating the data (`om/transact! ...`) but also modifying DOM elements by setting the value of the input to empty. In a future tutorial, we will see how to use local state so we are back to the Om model of changing data on events.
 
-With this code, you should have a barebones todo implementation, in just 56 lines of code (including specification of dummy data and html markup). Hope that feels like an accomplishment!
+## Localstorage
+Alright. That was quite a bit, but whatever right. Hopefully you're getting a hang of things.
+
+This set of tutorials if for clojurescript, so we're not really going to venture into server land, but why don't we at least make sure the todos we entered stick around by using HTML5 localstorage? Hopefully you've heard of localstorage; its an API that the browsers provide to store data locally. I know I'd always heard of it, and always wondered how hard it was to use, but not really gotten around to use it (sounds a bit hard, no?). Turns out it is a really painless integration given our architecture.
+
+We'll use alandipert's [storage-atom library](https://github.com/alandipert/storage-atom) to do this. Go ahead and read the documentation for storage-atom, and think about how we are going to integrate this. I'll wait!
+
+All done?
+Well, so should be pretty easy to integrate things, shouldn't it? Add `[alandipert/storage-atom "1.2.4"]` to the dependencies in `project.clj`. Then, pull in the `loal-storage` function in our namespace by adding `[alandipert.storage-atom :refer [local-storage]]` to `:require`, and then change the `app-state` definition to the following:
+
+```clj
+(defonce app-state
+  (local-storage
+   (atom
+    {:todos
+     [{:text "Get started with Om" :done true}
+      {:text "Understand sablono" :done true}
+      {:text "Become an Om master" :done false}
+      {:text "Meditate" :done false}
+      {:text "Become a Front-end Ninja" :done false}]})
+   :todos-app-state))
+```
+
+Finally, given that we have changed dependencies, we will need to reload figwheel and refresh the browser.
+To get the full effect, I would recommend opening two browsers here loaded with your todos app here. Go ahead, make some modifications in one of the browsers. You should see the other one update. Pretty cool, eh?
+
+So, there you have it, a barebones todo implementation in less than 60 lines of code, most of which was html markup. Cool stuff, or what?
