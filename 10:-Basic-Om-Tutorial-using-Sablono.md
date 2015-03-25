@@ -1,4 +1,4 @@
-> Note: this is a fork of the [Basic Tutorial for Om](https://github.com/omcljs/om/wiki/Basic-Tutorial) written by David Nolen. It was written to use sablono, which I like better than om.dom. It also assumes more of a novice user than David Nolen's tutorial might.
+> Note: this is a fork of the [Basic Tutorial for Om](https://github.com/omcljs/om/wiki/Basic-Tutorial) written by David Nolen, written to use sablono, which I like better than om.dom.
 
 This tutorial assumes some familiarity with Clojure or ClojureScript. If
 you are not familiar with them, we recommend going through the
