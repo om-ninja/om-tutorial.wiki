@@ -1,6 +1,10 @@
-## Welcome to the om-sablono-tutorial wiki!
-This wiki has a series of articles to get you started wtih [Om](https://github.com/omcljs/om). The main difference between this series and the [Om Basic Tutorial](https://github.com/omcljs/om/wiki/Basic-Tutorial) is that this tutorial attempts to introduce concepts more gradually, and hopes to be more friendly to those beginning to work with Om and CLojurescript. It also uses [Sablono](https://github.com/r0man/sablono) instead of `om.dom` to render the DOM instead of `om.dom`, like many applications that use Om in the wild.
+## Welcome to the om-tutorial wiki!
+This wiki has a series of articles to get you started wtih [Om](https://github.com/omcljs/om) and [Clojurescript](https://github.com/clojure/clojurescript). 
 
+
+It draws heavily from the [Om Basic Tutorial](https://github.com/omcljs/om/wiki/Basic-Tutorial), but attempts to introduce concepts much more gradually, and even aims to guide people through Clojurescript itself. It is a work in progress, and is a "curriculum" of sorts for [a class led by Prabhas Pokharel](http://om-ninja.github.io) on the same subject. It also make picks technologies like [Sablono](https://github.com/r0man/sablono) instead of `om.dom`, with a focus on ease of use.
+
+* [Getting Started with Clojurescript](https://github.com/prabhasp/om-tutorial/wiki/0:-Getting-Started-with-Clojurescript)
 * [Your first components](https://github.com/prabhasp/om-sablono-tutorial/wiki/Your-First-Components)
 * The React Life-cycle, Dealing with Text Inputs the Om Way
 * Inter-component communication
