@@ -8,4 +8,5 @@ It draws heavily from the [Om Basic Tutorial](https://github.com/omcljs/om/wiki/
 * [Your first components](https://github.com/om-ninja/om-sablono-tutorial/wiki/Your-First-Components)
 * The React Life-cycle, Dealing with Text Inputs the Om Way
 * Inter-component communication
-* [The Om Basic Tutorial, converted to use Sablono](https://github.com/om-ninja/om-sablono-tutorial/wiki/Basic-Om-Tutorial-using-Sablono)
+
+If you are interested in more of a direct translation of The Om Basic Tutorial in Sablono, [go here](https://github.com/om-ninja/om-sablono-tutorial/wiki/Basic-Om-Tutorial-using-Sablono)
