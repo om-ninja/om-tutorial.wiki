@@ -219,7 +219,7 @@ Change your compoment to the following and hit save:
   (om/component
    (html
     [:ul {:class "animals"}
-     (map (fn [animal] [:li animal]) (:list data))]))))
+     (map (fn [animal] [:li animal]) (:list data))])))
 ```
 
 We have made two small changes. We changed the `for` expression to
@@ -256,7 +256,7 @@ Then change the `animals-view` expression to the following and save:
 ```
 
 As we can see ClojureScript offers powerful functional tools that put
-most templating languages completely to shame. Notice that we used Notice that we used the
+most templating languages completely to shame. Notice that we used the
 multiple list version of multi-argument version of [map](https://clojuredocs.org/clojure.core/map), and check out the documentation
 for [cycle](https://clojuredocs.org/clojure.core/cycle) if you hadn't seen
 it before.
@@ -331,7 +331,7 @@ It warns that `todo-item` is undefined, because it's defined *after* `todo-list`
 Well, they render all the same, don't they? If you inspect element on chrome again, you will see that your "done" todos have an additional class `done`, so lets add some css to style that properly. Add this to
 `resources/public/css/style.css`.
 ```css
-.done {
+span.done {
   color: grey;
   text-decoration: line-through;
 }
