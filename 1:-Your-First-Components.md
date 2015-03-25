@@ -1,32 +1,31 @@
-> Note: this tutorial attempts to showcase the same concepts in Om shown in [Basic Tutorial for Om](https://github.com/omcljs/om/wiki/Basic-Tutorial) (written by David Nolen). It was written to use sablono, which I like better than om.dom, and goes much slower than the Basic Tutorial. It is aimed for someone who are just beginning with Clojurescript and Om, and who want a gentle ramp up.
+> Note: this tutorial draws heavily from the [Basic Tutorial for Om](https://github.com/omcljs/om/wiki/Basic-Tutorial) written by David Nolen, but goes much slower and uses Sablono rather than `om.dom`.
 
-This tutorial does, however, assume basic familiarity with Clojure or ClojureScript. If you are not familiar with them, we recommend going through the
-[ClojureScript tutorial for Light Table](http://github.com/swannodette/lt-cljs-tutorial)
-first. We will use
-[Figwheel](https://github.com/bhauman/lein-figwheel) to
-easily get an interactive environment for ClojureScript and Om.
-Figwheel does two things:
+This tutorial assumes some basic familiarity with Clojure or Clojurescript. If you are unfamiliar, spend some time with the resources in [Getting Started with Clojurescript](https://github.com/prabhasp/om-tutorial/wiki/0:-Getting-Started-with-Clojurescript) first.
 
-- It automatically compiles and reloads your ClojureScript and CSS in
-  the browser as soon as you save the file, no need to refresh.
-- It connects the browser to a REPL so you can try expressions and
-  manipulate your running app.
+Finally, a suggestion: re-type everything you see on this screen verbatim in your own files. Copy and pasting is easy, but typing all of it yourself helps you learn it so much faster. (Trust me, I have learned the hard way.)
+
+----
+
 
 ## Setup
 
-To get started, install [Leiningen](http://leiningen.org). Then
+To get started, fork this github repository to your own account.
+
+Install [Leiningen](http://leiningen.org). Then
 navigate in a terminal to the directory where you would like the tutorial
-and run the following command:
+and run the following command (replacing YOUR-USERNAME appropriately):
 
 ```
-git clone https://github.com/prabhasp/om-sablono-tutorial.git
+git clone https://github.com/YOUR-USERNAME/om-sablono-tutorial.git
 ```
 
-This clones a git repository that has been set up for you to follow the
-tutorial. It has very slight modifications from a project you can set up
-directly using figwheel
-(using  `lein new figwheel om-sablono-tutorial -- --om`), aimed at making
-it easier for you to get started. `cd` into it and run the following command:
+This will set up a repository so you can follow along with this tutorial. Feel free to commit changes to this github repository to track progress.
+
+The repository has been set up to use  [Figwheel](https://github.com/bhauman/lein-figwheel) to
+easily get an interactive environment for ClojureScript and Om. Figwheel will (1) automatically compile and reload your ClojureScript and CSS in
+  the browser as soon as you save the file, without refreshing (!!), and (2) connects the browser to a REPL so you can try expressions and manipulate your running app.
+
+Okay, now, `cd` into the directory you just set up, and run the following command:
 
 ```
 lein figwheel
@@ -38,6 +37,8 @@ open [localhost:3449](http://localhost:3449/) in your favorite
 browser (we recommend Google Chrome as it has excellent support for
 source maps). You should see an `h1` tag with the text content `Hello
 World!` in it.
+
+## Ch ch ch changes
 
 Open `src/om_tut/core.cljs` in your preferred editor. Change the
 `:text` value of `app-state` to be something else other than `Hello
@@ -112,8 +113,7 @@ expressions in the tutorial at this point should look like this:
 `om/root` takes three
 arguments. The first argument (`hello-component`) is a function that takes the application
 state data and the backing React component, here called `owner`. This
-function must return an Om component - i.e. a model of the
-`om/IRender` interface. The
+function must return an Om component. The
 second argument is the application state atom. The third argument
 is a map; it must contain a `:target` DOM node key value pair. It also
 takes other interesting options which will be covered later.
@@ -138,7 +138,7 @@ with the following:
 ```
 
 Refresh your browser. You should see just one `h2` tag on the
-page. Copy and paste the `om/root` expression and edit the second
+page. Now create a second `om/root` expression and edit the second
 one to look like the following:
 
 ```clj
