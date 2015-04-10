@@ -1,0 +1,243 @@
+> Before doing this assignment, I assume that you have gone through [0.5 More on Clojurescript](), [1. Your First Components]() as well as reviewed Brave Clojure's [Core Functions in Depth](http://www.braveclojure.com/core-functions-in-depth/)
+
+In this tutorial, we will go over:
+
+0. The full TodoMVC
+1. Component Local State, React LifeCycle
+2. Using local state to make each todo item editable
+3. How to destroy yourself?
+4. Wiring up the delete button
+5. Oh.. and one last thing (scroll down for this one :)
+
+### 0. The full TodoMVC
+
+The Ember Guides have a great description of all of the features that should be in TodoMVC [here](http://guides.emberjs.com/v1.10.0/getting-started/planning-the-application/). If you notice, through "Your First Components" and the assingments, we have completed all but two of those features: deleting a todo (#7), and double-click to edit a todo item (#9). We will cover #7 and #9 in this tutorial. Depending on when you accessed "Your First Components", you may not have fully implemented one of the _other_ features in TodoMVC. If that is the case, then please consider it an assignment to do so. Once you have implemented all of the features, you may check your work against the `01-solutions` branch of `om-tutorial`.
+
+### 1. Component Local State, React LifeCycle
+
+Okay, so far, we have only used app-state to add interactivity to our components. App state is only one of about four ways to pass around state in Om components. Another one of these, and probably used about second-most, is called  "local state". (In React, local state is simply state, app-state is props). Local state is only accessible and editable within a component itself, and is just a map. Nothing too complex.
+
+In order to access and update app-state, however, we are going to introduce the *React LifeCycle*. Basically, think of it like this. A bunch of things happen to a React component. At some point, it gets *mounted* to the DOM. Later, when either the local state or the app-state change, it is updated. React provides you hooks into different places in this component's "life" so that you can tell a component to perform different actions, depending on what you want. Om, in turn, exposes these lifecycle methods to us, and we are allowed to "over-ride" any of the default implementations.
+
+So far, by using `om/component`, we've just been over-riding the `render` method, implicitly. Starting in this example, we'll start making our lives a little bit more complicated and start over-riding other methods. I will show you just three of the over-ridable methods for now; a full list is [here](https://github.com/omcljs/om/wiki/Documentation)
+
+ * init-state -- provides the component some initial local state
+ * render -- called on changes to application state. Returns Om or React component. Do not implement if you implement render-state.
+ * render-state -- called on changes to application or local state. Returns Om or React component. Do not implement if you implement render.
+
+#### Aside: some more setup
+
+Actually, the default methods that `om` provides for doing this are a bit verbose, so we'll use a library called `om-tools` to make this easier for us. Edit your `project.clj` to include [om-tools](https://github.com/Prismatic/om-tools) (if om-tools has been updated after this tutorial has been written, please use the latest version). I added `[prismatic/om-tools "0.3.11"]` to my `:dependencies` map. You'll need to re-run `lein figwheel` and download additional dependencies.
+
+Lets do one more preparatory thing before we start; lets move the todo-item to a separate file called `item.cljs` stored in the same folder as `core.cljs`. To do this, I created a new file, and moved all of my `todo-item` definition to that new file. The namespace I provided was:
+
+```clj
+(ns om-tut.item
+  (:require [om.core :as om :include-macros true]
+            [sablono.core :refer-macros [html]]))
+```
+
+Finally, in `core.cljs`, I added `[om-tut.item :refer [todo-item]]` inside the `:require` so that we required the `om-tut.item` namespace, and can directly refer to `todo-item` from that namespace, requiring no other code changes.
+
+### 1. Using local state to make each todo item editable
+
+Okay, lets dive right into it. Our objective is to make each todo item editable. So basically, if anyone double-clicks on a todo-item, it should change into an input field. When you hit enter, the value of that input field should be saved into the app-state as the new text for the todo item. To store this kind of *transient* information, we often prefer to use a component's local state rather than application state. Local state is very local to a component, it doesn't really travel outside of it. You should already be thinking: oh, fewer people touching state... fewer bugs! At a very very rough approximation, you can think of stuff you might want to store in the database as being in app-state, and stuff that is *just UI* to be in local state. But even that distinction depends on what you are building... if you are building google docs, then even the location of each user's cursor is worth saving to the database somehow, right?
+
+Okay, lets have each todo-item keep track of whether it is being edited in its local state. To do that, we'll convert our existing component definition to use `defcomponent` from `om-tools`. Update `item.cljs` as follows:
+
+Add `om-tools.core` to our namespace, directly referencing the `defcomponent` macro:
+
+```clj
+(ns om-tut.item
+  (:require [om.core :as om :include-macros true]
+            [om-tools.core :refer-macros [defcomponent]]
+            [sablono.core :refer-macros [html]]))
+```
+
+Change todo-item to use `defcomponent`, and split out the checkbox into a different component to keep our todo text display / edit code cleaner. My version looks something like this:
+```clj
+(defcomponent todo-checkbox
+  [todo owner]
+  (render [_]
+    (let [toggle (fn [todo] (update todo :done not))]
+      (html
+       [:input {:class "toggle"
+                :type "checkbox"
+                :checked (:done todo)
+                :on-change #(om/transact! todo toggle)}]))))
+
+(defcomponent todo-item
+  [todo owner]
+  (render [_]
+   (let [cls (if (:done todo) "done" "")]
+     (html
+      [:li {:class "todo"}
+       (om/build todo-checkbox todo)
+       [:span {:class cls} (:text todo)]]))))
+```
+
+Okay, now, lets take `todo-item`, and over-ride `init-state` and `render-state`. Note the underscores, these basically are a convention noting that they are function arguments that we don't care about.
+
+```clj
+(defcomponent todo-item
+  [todo owner]
+  (init-state [_] {:editing? false})
+  (render-state [_ {:keys [editing?]}]
+   (let [cls (if (:done todo) "done" "")]
+     (html
+      [:li {:class "todo"}
+       (om/build todo-checkbox todo)
+       (if editing?
+         [:input {:type "text" :value (:text todo)}]
+         [:span {:on-double-click #(om/set-state! owner :editing? true)
+                 :class cls} (:text todo)])]))))
+```
+What is going on here?
+We are defined `init-state`, a function of one argument (`_`), which returns `{:editing? false}` no matter what argument it gets. Okay, so todo-items start as not-in-edit-mode.
+Then, `render-state` is a fucntion of two arguments. The first one we don't care about (`_`). The second one is actually a state, and here we have de-structured it to pull out the value in the `:editing?` key. Now, inside the function, if you look at the variable `editing?` it should be whatever the local state of `:editing?` is.
+Finally, in the `render-state` function, we check whether `editing?` is true, and render either an input or a span as a result.
+
+Try it out. You can double-click the span to get an input box in its place, but can't do much else. Why is this? What changes do we have to make so that the `value` of the input changes?
+
+Actually editing this todo item may be more complex then you might think. We have to implement the following features:
+ * say the user types a few characters, and then hits `enter`. the input value is saved as the todo text.
+ * say the user types a few characters, and then hits `escape`. the input value is ignored, and the text is reset to what it used to be before the user double-clicked.
+ * say the user types a few characters, and then clicks somewhere else on the screen. the input value is saved as the todo text.
+
+How can you use a combination of app-state and local-state to keep track of what is happening? What happens `on-change` (ie, when the input's value changes)? What happens `on-key-up` and the key is `enter`? What happens `on-key-up` and the key is `escape`? What happens `on-blur` (ie, when someone clicks somewhere else and the input element loses focus)?
+
+Assignment:
+1. First, write up in pseudo-code what these functions should do to local and app state. Depending on how you like to think, you may make a flow chart, write pseudo code, or something else entirely.
+2. Implement them. Should be straightforward, once you have decided what needs to happen. Its just copying data from here to there, right?
+
+### 3. How to destroy yourself?
+
+Okay, next step is the delete button. In our UI, there should be a button in each todo item to delete that particular todo. What needs to happen when this button is clicked? The data about that particular todo items needs to vanish, right? But in our app design, we only make the data for *that specific todo* available to the todo-item component (which seems right). So how does our component delete the data that it needs to render?
+
+We could do something complicated like set the current todo data to nil, and then the parent could filter out nils before rendering the todo list. But then there would be all of these `nil` todos hanging out, and it kind of feels unclean. Why don't we, instead, just tell the todo-list to delete the todo when its time is done (ie, the user has clicked the delete button)?
+
+Okay, lets go that way. We'll implement this idea using callbacks, so are to not throw too much at you at once. The idea of "passing your parent a message to delete yourself" is actually kind of even more intuitively described by something called channels in Clojurescript, available via the `core.async` library. We'll look at those in `2.5 - Deletes using Core.Async` tutorial.
+
+
+### 4. Wire up the delete button (callbacks)
+
+Okay, so first make a delete button. we'll just use a red "×" (note, that is [not the letter x](http://wesbos.com/times-html-entity-close-button/)) for this, and style it so it only appears when someone hovers on the `:li.todo`.
+
+In resources.css:
+```css
+li.todo div {
+  flex: 1;
+  display:flex;
+  justify-content: space-between;
+}
+li.todo .destroy {
+  display:none;
+}
+li.todo:hover .destroy {
+  display:inline;
+  color: #d88;
+  font-weight: bold;
+}
+```
+and in I changed `items.cljs` to be something like this:
+```clj
+(defcomponent todo-item
+  [todo owner {:keys [delete-self!]}]
+  (init-state [_] {:editing? false})
+  (render-state [_ local-state]
+   (let [cls (if (:done todo) "done" "")]
+
+     (html
+      [:li {:class "todo"}
+       (om/build todo-checkbox todo)
+       (if (:editing? local-state)
+         [:input {:type "text" :value (:text todo)}]
+         [:div
+          [:span {:on-double-click #(om/set-state! owner :editing? true)
+                 :class cls} (:text todo)]
+          [:a.destroy {:href "#" :on-click #(delete-self! todo)} "×"]])]))))
+```
+Two main changes. One: we've added an `<a>` element with the css class destroy. On click it calls a function called `delete-self!`. And where does this come from? We've added a third argument to the component which looks like it is supposed to be a map from `:delete-self!` to a function. The optional third argument we can use when we define is called the `opts` (options) map, and it can be a map of anything to anything. We tend to use keywords as the keys, again, and the values can be anything. One thing to note is that `opts` are meant to be *static* values. If you update the `opts` later on, the component will not re-render. So `opts` is good for passing in things that won't change, like callbacks in this example.
+
+Okay, so basically, what we've said is that `todo-item` expects to be defined with an extra function, called `delete-self!`, which is defined by the parent and passed in. So lets do that in core.clj.
+
+```clj
+(defn todo-list [data owner]
+  (om/component
+   (let [remove-todo-from-list (fn [todo todos]
+                                 (vec (remove #(= % todo) todos)))
+         delete-todo! (fn [todo]
+                        (om/transact! data :todos
+                                      (fn [todos]
+                                        (remove-todo-from-list todo todos))))]
+     (html
+      [:div.todos
+       [:h1 "todos"]
+       [:div.top-bar
+        (om/build mark-all-as-done (:todos data))
+        (om/build todo-adder (:todos data))]
+       [:ul
+        (om/build-all todo-item
+                      (filter-todos (:filter data) (:todos data))
+                      {:opts {:delete-self! delete-todo!}})]
+       (om/build bottom-bar data)]))))
+```
+Again, we touched only two places.
+
+One, we added two functions. The first one, `remove-todo-from-list` takes a todo and a list of todos, and returns the list *without* the todo that was passed in. So, removes it. The second one is the `delete-todo!` function which looks complicated but really isn't. What does it do? When you give it a `todo`, it runs an `om/transact!`, ie, updates our data's `todos` key. What is the update? Well, it just removes the `todo` that we just passed in.
+The second chagne was that our `om/build-all` now has a third argument, in which we specifiy that `opts` in `todo-item` should be a map, where the `:delete-self!` key corresponds to the function that we just wrote.
+
+So, with these two changes, when someone clicks on the delete link within the `todo-item`, we call a function that was actually defined by the parent. Some people call functions like this "closures", because it packages up a reference to `todos` when you create it. In the child element, we don't know that we are doing something to `todos` inside the function, all we know is that we call a function that takes a `todo`, and the corresponding data just gets deleted.
+
+There are other ways to implement the delete behavior, including using `core.async`. For a tutorial on that, see the tutorial `2.5 - Deletes using Core.Async`.
+
+Now that you've seen how to implement the delete behaviour, you should be able to do an **assignment**: implement a button called "again." When someone clicks this button, they should have a second todo added to their list with ", again." appended to the Todo. For example, if there is a todo called "do the dishes" and someone clicks "again", they should see a new todo with the text "do the dieshes, again" on their todo list.
+
+### 5. Oh, and one last thing...
+
+At this point, if you have completed all the assignments, you should have completed all of the functionality of TodoMVC. As a final bonus, lets implement a feature that you may have seen in some advanced applications like Photoshop and word... it's called "Undo"
+
+Sound hard? It does to me... I've always thought that Undo was a really really complicated feature to implement, and requiring a ton of code. And it can be, depending on  your architecture. But in our case, Om makes it practically *simple* to build an Undo feature.
+
+Recall that all of our components are functions from data to DOM. So in order to implement Undo, we just have to figure out how to track the different stages of app state, and time travel becomes quite easy. So lets go at it!
+
+We'll leverage `add-watch` which allows us to watch an atom for changes and perform some action. So we'll watch `app-state`, and every-time it changes, we'll add the latest `app-state` to a second atom called `app-history`. Then, implementing `undo` is just a matter of looking at the second-to-last `app-state` in `app-history`, and reseting to it. Note that this undo won't undo *every* action in our app, just the actions that save to app-state. In general, you'll see that this kind of makes sense; instead of undoing every single typed character, we can undo changes to our todo text in a more holistic manner. Add the following to your core.cljs:
+
+```clj
+(defonce app-history
+  (atom [@app-state]))
+
+(add-watch app-state :history
+  (fn [_ _ _ new-state]
+    (when-not (= (last @app-history) new-state)
+      (swap! app-history conj new-state))))
+
+(defn undo [history owner]
+  (om/component
+   (html
+    [:div
+     [:button {:on-click (fn [evt]
+                          (when (> (count history) 1)
+                            (swap! app-history pop)
+                            (reset! app-state (last @app-history))))}
+      "Undo"] (dec (count history)) " undos left."])))
+
+(om/root undo
+         app-history
+         {:target (. js/document (getElementById "undo"))})
+```
+
+Step-by-step:
+
+ * We create a new atom, called `app-history`, and initialize it with the contents of app state.
+ * We add a watch to the app-state atom. Any time it changes, we will conj on the new-state on to app-history. (See [documentation for add-watch](https://clojuredocs.org/clojure.core/add-watch))
+ * We create an om component, called undo, which takes the app-history as its cursor. Its mainly a button, whose on-click says: as long as we have some history left, delete the last bit of history and reset the app-state to the last thing in the history queue. We also have a little text to show how many undo actions are left.
+ * We render this undo component as the root to a div with the id `undo`. I also added a `<div id="undo"></div>` right after the todos in index.html.
+
+
+Et voila! We have undo functionality.
+The secret being us being able to do this, of course, is that Om UIs can be completely re-created if you can re-create the app-state.
+
+Hope you enjoyed implementing Todo MVC with me!
+
+ >  If you are doing well, as a challenge, implement "Redo". The redo button is only active if one of your last actions was an "undo", and just undoes the last undo (until you have no more undos to undo). As soon as some other action on the page occurs that is not clicking the Undo or Redo button, Redo should be disabled.
