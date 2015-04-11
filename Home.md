@@ -7,7 +7,6 @@ It draws heavily from the [Om Basic Tutorial](https://github.com/omcljs/om/wiki/
 * [0. Getting Started with Clojurescript](https://github.com/om-ninja/om-tutorial/wiki/0.-Getting-Started-with-Clojurescript)
 * [0.5. More on Clojurescript and Functional Programming](https://github.com/om-ninja/om-tutorial/wiki/0.5.-More-on-Clojurescript-and-Functional-Programming)
 * [1. Your first components](https://github.com/om-ninja/om-tutorial/wiki/1.-Your-First-Components)
-* The React Life-cycle, Dealing with Text Inputs the Om Way
-* Inter-component communication
+* [2. The full TodoMVC](https://github.com/om-ninja/om-tutorial/wiki/2.-The-Full-TodoMVC)
 
 If you are interested in more of a direct translation of The Om Basic Tutorial in Sablono, [go here](https://github.com/om-ninja/om-tutorial/wiki/99:-Basic-Om-Tutorial-using-Sablono)
