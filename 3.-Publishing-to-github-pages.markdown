@@ -1,0 +1,64 @@
+> Before doing this assignment, I assume that you have gone all the way through **2. The Full TodoMVC** chapeter in this tutorial wiki.
+
+We are finally finished building TodoMVC. w00h00 :) After all of that, today's will be a super simple tutorial. The only objective will be to get our code up and hosted via github pages!
+
+The steps to do this are:
+ 0. Create a branch called `gh-pages`
+ 1. Modify our builds to output minified js in a place that is not .gitignored
+ 2. Make a new index.html that references this minified js.
+ 3. Push it all up :)
+
+### 0. Create a branch called `gh-pages`
+
+In the beginning of the tutorial, you were asked to fork and clone the `om-tutorial` repository from your own github repo. If you cloned directly, now would be a good time to do the forking and cloning. I'll assume that the github repo that you are working with is yours.
+
+Github has a super awesome feature called `gh-pages`; any code that you post to this branch of a repository will be automatically hosted by github for you! This is great for front-end projects. In order to do this, you need a branch called `gh-pages`. Lets create that in the terminal; make sure you have navigated to your project directory first.
+
+```
+git checkout -b gh-pages
+```
+and thats it. You are in a new branch. You can use `git status` or `git branch` to confirm. You may want to learn more about [git branches](http://git-scm.com/book/en/v1/Git-Branching) to leverage this further.
+
+### 1. Modify our builds to output minified js in the right place
+
+Open up `project.clj`. Look under `:cljsbuild` and then `:builds`. You'll see that we've specified a build with `id` `dev` (for development) and `id` `min` (for minified). The minified output is what we want. In our `.gitignore` file, we have ignore the `resources/public/js/compiled` directory, so make sure the `output-to` value is set to something outside of that directory. I used:
+
+```clj
+:output-to "resources/public/js/om_tut.min.js"
+```
+
+To actually generate this output, you will need to go to your project directory and type `lein cljsbuild once min`. This will take a while but generate the minified output. You can also type `lein cljsbuild auto min` if you want the build to continuously happen while you work.
+
+Check that the file you specified in `output-to` exists. Then `git add FILENAME` to add it to the repository.
+
+### 2. Set up index.html
+
+Go to `resources/public/index.html` and make a copy in the project root called `index.html`. You will also need to change how we refer to the css and js by adding `resources/public/` in the beginning. My index.html looks like:
+
+```html
+<!DOCTYPE html>
+<html>
+  <head>
+    <link href="resources/public/css/style.css" rel="stylesheet" type="text/css">
+  </head>
+  <body>
+      <div id="todos"></div>
+      <div id="undo"></div>
+    <script src="resources/public/js/om_tut.min.js" type="text/javascript"></script>
+  </body>
+</html>
+```
+Now, `git add index.html`
+
+#### 3.
+
+Make sure you commit your changes with `git commit`, and push up to the `gh-pages` branches with:
+```
+git push origin gh-pages
+```
+
+Now, give it a couple of minutes, and navigate to http://YOUR-USER-NAME.github.io/YOUR-REPOSITORY-NAME
+
+I hope you see something good :) If you messed up somewhere, feel free to look at [the gh-pages branch of om-tutorial](https://github.com/om-ninja/om-tutorial/tree/gh-pages).
+
+The final output should look like [this page](http://om-ninja.github.io/om-tutorial/)
